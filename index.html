@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ACTIVE1 U5Ch1: Cell Phone Etiquette</title>
+<style>
+    :root {
+        --bg: #f5f7fb;
+        --panel: #ffffff;
+        --ink: #1f2937;
+        --muted: #6b7280;
+        --line: #d1d5db;
+        --slot: #eef2ff;
+        --slot-border: #818cf8;
+        --bank: #f9fafb;
+        --tile: #ffffff;
+        --tile-border: #9ca3af;
+        --active: #2563eb;
+        --context-bg: #fff7ed;
+        --context-border: #fdba74;
+        --shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.4;
+    }
+
+    header {
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+        padding: 18px 22px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    .topbar {
+        max-width: 1100px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .title-group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        letter-spacing: 0.01em;
+    }
+
+    .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+        font-weight: 600;
+    }
+
+    .controls {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    button {
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 9px 14px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.95rem;
+    }
+
+    button:hover {
+        border-color: var(--active);
+    }
+
+    button.primary {
+        background: var(--active);
+        color: #fff;
+        border-color: var(--active);
+    }
+
+    button[aria-current="page"] {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+    }
+
+    main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 22px;
+    }
+
+    .instructions {
+        margin: 0 0 18px;
+        color: var(--muted);
+        font-size: 0.98rem;
+    }
+
+    .page {
+        display: none;
+    }
+
+    .page.active {
+        display: block;
+    }
+
+    .context-box {
+        background: var(--context-bg);
+        border: 1.5px solid var(--context-border);
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin: 14px 0 18px;
+        font-size: 1rem;
+    }
+
+    .context-text {
+        margin: 0;
+    }
+
+    .section-title {
+        margin: 20px 0 10px;
+        font-size: 1rem;
+        color: var(--ink);
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+    }
+
+    .section-title span {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 0.9rem;
+    }
+
+    .slots {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-bottom: 26px;
+    }
+
+    .slot {
+        min-height: 74px;
+        background: var(--slot);
+        border: 2px dashed var(--slot-border);
+        border-radius: 14px;
+        padding: 10px;
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        transition: background 0.15s, border-color 0.15s;
+    }
+
+    .slot.drag-over,
+    .word-bank.drag-over {
+        background: #dbeafe;
+        border-color: var(--active);
+    }
+
+    .slot-number {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.75);
+        border: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-weight: 700;
+        margin-top: 8px;
+    }
+
+    .slot-content {
+        flex: 1;
+        min-height: 50px;
+        display: flex;
+        align-items: center;
+    }
+
+    .placeholder {
+        color: var(--muted);
+        font-size: 0.95rem;
+    }
+
+    .word-bank {
+        background: var(--bank);
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        min-height: 180px;
+        padding: 14px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 10px;
+    }
+
+    .tile {
+        background: var(--tile);
+        border: 1.5px solid var(--tile-border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        cursor: grab;
+        user-select: none;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+        touch-action: none;
+        font-size: 0.98rem;
+    }
+
+    .tile:active {
+        cursor: grabbing;
+    }
+
+    .tile.dragging-original {
+        opacity: 0.28;
+    }
+
+    .drag-ghost {
+        position: fixed;
+        z-index: 9999;
+        pointer-events: none;
+        width: min(520px, calc(100vw - 36px));
+        box-shadow: var(--shadow);
+        transform: rotate(-1deg);
+    }
+
+    .empty-bank {
+        color: var(--muted);
+        font-style: italic;
+        padding: 12px;
+    }
+
+    .footer-note {
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    @media (min-width: 780px) {
+        h1 {
+            font-size: 1.45rem;
+        }
+    }
+
+    @media print {
+        header, .footer-note, .instructions {
+            position: static;
+        }
+
+        button {
+            display: none;
+        }
+
+        body {
+            background: #fff;
+        }
+
+        main {
+            padding: 10px;
+        }
+    }
+</style>
+</head>
+<body>
+<header>
+    <div class="topbar">
+        <div class="title-group">
+            <h1>ACTIVE1 U5Ch1: Cell Phone Etiquette</h1>
+            <p class="subtitle">Sentence Ordering Exercise</p>
+        </div>
+        <div class="controls" id="pageButtons"></div>
+    </div>
+</header>
+
+<main>
+    <p class="instructions">
+        Drag each sentence from the word bank into the numbered slots. You can move sentences between slots, swap sentences, or return them to the word bank. The word bank is alphabetized at the start and re-sorted when sentences are returned.
+    </p>
+
+    <div id="pagesContainer"></div>
+
+    <p class="footer-note">
+        Teacher note: This app intentionally does not include an answer key or automatic checking.
+    </p>
+</main>
+
+<script>
+const DATA = {
+    "page1": {
+        "label": "Page 1",
+        "context": "",
+        "sentences": [
+            "Cell phones can also cause you to neglect the people you are with.",
+            "Furthermore, for conversations that need more time, it is best to ask the person to call back at a more convenient time.",
+            "I find it really annoying when my friends constantly check their messages on their phone.",
+            "If you get an important call, you should ask for permission to leave the room and then don’t talk for too long.",
+            "In fact, I want to tell them to turn off the cell phone and enjoying my company!",
+            "It’s polite to switch off your phone or turn off the sound when you’re in a class or in a meeting.",
+            "The first point I’d like to address is when not to use your phone."
+        ]
+    },
+    "page2": {
+        "label": "Page 2",
+        "context": "",
+        "sentences": [
+            "Additionally, it disturbs other face-to-face conversations.",
+            "Another point that needs to be made has to do with personal space.",
+            "I think it is a very impolite to make calls in small spaces or crowded rooms.",
+            "That’s why I never use my cell phone within a few meters of other people except in emergencies.",
+            "This makes others uncomfortable and forces them to listen to your personal conversations."
+        ]
+    },
+    "page3": {
+        "label": "Page 3",
+        "context": "",
+        "sentences": [
+            "For instance, driving and texting is a bad combination.",
+            "Lastly, I would like readers to pay attention to the dangers of using your phone while doing something else.",
+            "Likewise, using your phone or texting when walking can make you careless.",
+            "Pay attention to where you’re going!",
+            "You don’t want to get hit by a car."
+        ]
+    }
+};
+
+let currentPage = "page1";
+let dragState = null;
+
+function makeTile(text) {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.textContent = text;
+    tile.dataset.text = text;
+    tile.setAttribute("role", "button");
+    tile.setAttribute("tabindex", "0");
+    tile.setAttribute("aria-label", "Sentence: " + text);
+    tile.addEventListener("pointerdown", startDrag);
+    return tile;
+}
+
+function makePlaceholder() {
+    const p = document.createElement("div");
+    p.className = "placeholder";
+    p.textContent = "Drop a sentence here.";
+    return p;
+}
+
+function createPageButtons() {
+    const buttonContainer = document.getElementById("pageButtons");
+    buttonContainer.innerHTML = "";
+
+    Object.keys(DATA).forEach(pageKey => {
+        const button = document.createElement("button");
+        button.id = pageKey + "Btn";
+        button.textContent = DATA[pageKey].label;
+        button.addEventListener("click", () => switchPage(pageKey));
+        buttonContainer.appendChild(button);
+    });
+
+    const resetButton = document.createElement("button");
+    resetButton.id = "resetBtn";
+    resetButton.className = "primary";
+    resetButton.textContent = "Reset current page";
+    resetButton.addEventListener("click", () => resetPage(currentPage));
+    buttonContainer.appendChild(resetButton);
+}
+
+function createPages() {
+    const pagesContainer = document.getElementById("pagesContainer");
+    pagesContainer.innerHTML = "";
+
+    Object.keys(DATA).forEach(pageKey => {
+        const section = document.createElement("section");
+        section.id = pageKey;
+        section.className = "page";
+        section.dataset.page = pageKey;
+
+        const slotTitle = document.createElement("h2");
+        slotTitle.className = "section-title";
+        slotTitle.innerHTML = DATA[pageKey].label + " <span>" + DATA[pageKey].sentences.length + " sentences</span>";
+
+        section.appendChild(slotTitle);
+
+        if (DATA[pageKey].context) {
+            const contextBox = document.createElement("div");
+            contextBox.className = "context-box";
+
+            const contextText = document.createElement("p");
+            contextText.className = "context-text";
+            contextText.textContent = DATA[pageKey].context;
+
+            contextBox.appendChild(contextText);
+            section.appendChild(contextBox);
+        }
+
+        const slots = document.createElement("div");
+        slots.className = "slots";
+        slots.id = pageKey + "-slots";
+
+        const bankTitle = document.createElement("h2");
+        bankTitle.className = "section-title";
+        bankTitle.innerHTML = "Word Bank <span>alphabetical order</span>";
+
+        const bank = document.createElement("div");
+        bank.className = "word-bank";
+        bank.id = pageKey + "-bank";
+        bank.dataset.dropzone = "bank";
+
+        section.appendChild(slots);
+        section.appendChild(bankTitle);
+        section.appendChild(bank);
+
+        pagesContainer.appendChild(section);
+    });
+}
+
+function setupPage(pageKey) {
+    const sentences = DATA[pageKey].sentences;
+    const slots = document.getElementById(pageKey + "-slots");
+    const bank = document.getElementById(pageKey + "-bank");
+
+    slots.innerHTML = "";
+    bank.innerHTML = "";
+
+    for (let i = 0; i < sentences.length; i++) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+        slot.dataset.dropzone = "slot";
+        slot.dataset.slotIndex = String(i);
+
+        const number = document.createElement("div");
+        number.className = "slot-number";
+        number.textContent = String(i + 1);
+
+        const content = document.createElement("div");
+        content.className = "slot-content";
+        content.appendChild(makePlaceholder());
+
+        slot.appendChild(number);
+        slot.appendChild(content);
+        slots.appendChild(slot);
+    }
+
+    sentences.forEach(sentence => bank.appendChild(makeTile(sentence)));
+    refreshEmptyBankMessage(bank);
+}
+
+function resetPage(pageKey) {
+    setupPage(pageKey);
+}
+
+function switchPage(pageKey) {
+    currentPage = pageKey;
+
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.toggle("active", page.dataset.page === pageKey);
+    });
+
+    Object.keys(DATA).forEach(key => {
+        const button = document.getElementById(key + "Btn");
+        button.setAttribute("aria-current", key === pageKey ? "page" : "false");
+    });
+}
+
+function startDrag(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+
+    const original = event.currentTarget;
+    original.setPointerCapture(event.pointerId);
+
+    const rect = original.getBoundingClientRect();
+    const ghost = original.cloneNode(true);
+    ghost.classList.add("drag-ghost");
+    ghost.style.left = rect.left + "px";
+    ghost.style.top = rect.top + "px";
+    ghost.style.width = rect.width + "px";
+    document.body.appendChild(ghost);
+
+    original.classList.add("dragging-original");
+
+    dragState = {
+        original,
+        ghost,
+        pointerId: event.pointerId,
+        offsetX: event.clientX - rect.left,
+        offsetY: event.clientY - rect.top,
+        sourceZone: getZone(original),
+        latestDropzone: null
+    };
+
+    document.addEventListener("pointermove", dragMove);
+    document.addEventListener("pointerup", endDrag);
+}
+
+function dragMove(event) {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+
+    const x = event.clientX - dragState.offsetX;
+    const y = event.clientY - dragState.offsetY;
+    dragState.ghost.style.left = x + "px";
+    dragState.ghost.style.top = y + "px";
+
+    clearDragOver();
+
+    const element = document.elementFromPoint(event.clientX, event.clientY);
+    const dropzone = element ? element.closest(".slot, .word-bank") : null;
+
+    if (dropzone && isDropzoneOnCurrentPage(dropzone)) {
+        dropzone.classList.add("drag-over");
+        dragState.latestDropzone = dropzone;
+    } else {
+        dragState.latestDropzone = null;
+    }
+}
+
+function endDrag(event) {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+
+    clearDragOver();
+
+    const target = dragState.latestDropzone;
+    const original = dragState.original;
+
+    original.classList.remove("dragging-original");
+
+    if (target) {
+        placeTile(original, target);
+    }
+
+    if (dragState.ghost && dragState.ghost.parentNode) {
+        dragState.ghost.parentNode.removeChild(dragState.ghost);
+    }
+
+    const sourceBank = dragState.sourceZone ? dragState.sourceZone.closest(".word-bank") : null;
+    if (sourceBank) refreshEmptyBankMessage(sourceBank);
+
+    const activeBank = document.getElementById(currentPage + "-bank");
+    refreshEmptyBankMessage(activeBank);
+
+    document.removeEventListener("pointermove", dragMove);
+    document.removeEventListener("pointerup", endDrag);
+    dragState = null;
+}
+
+function placeTile(tile, target) {
+    if (target.classList.contains("word-bank")) {
+        target.appendChild(tile);
+        sortBank(target);
+        refreshSlotPlaceholders();
+        return;
+    }
+
+    const slotContent = target.querySelector(".slot-content");
+    const existingTile = slotContent.querySelector(".tile");
+
+    if (existingTile && existingTile !== tile) {
+        const sourceSlotContent = tile.closest(".slot-content");
+        const sourceBank = tile.closest(".word-bank");
+
+        if (sourceSlotContent) {
+            sourceSlotContent.appendChild(existingTile);
+        } else if (sourceBank) {
+            sourceBank.appendChild(existingTile);
+            sortBank(sourceBank);
+        }
+    }
+
+    slotContent.innerHTML = "";
+    slotContent.appendChild(tile);
+    refreshSlotPlaceholders();
+}
+
+function getZone(tile) {
+    return tile.closest(".slot, .word-bank");
+}
+
+function isDropzoneOnCurrentPage(dropzone) {
+    const page = dropzone.closest(".page");
+    return page && page.dataset.page === currentPage;
+}
+
+function clearDragOver() {
+    document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+}
+
+function refreshSlotPlaceholders() {
+    document.querySelectorAll(".slot-content").forEach(content => {
+        const hasTile = content.querySelector(".tile");
+        if (!hasTile) {
+            content.innerHTML = "";
+            content.appendChild(makePlaceholder());
+        }
+    });
+}
+
+function sortBank(bank) {
+    const tiles = Array.from(bank.querySelectorAll(".tile"));
+    tiles.sort((a, b) => a.dataset.text.localeCompare(b.dataset.text, undefined, { sensitivity: "base" }));
+    bank.innerHTML = "";
+    tiles.forEach(tile => bank.appendChild(tile));
+    refreshEmptyBankMessage(bank);
+}
+
+function refreshEmptyBankMessage(bank) {
+    const tiles = bank.querySelectorAll(".tile");
+    const existing = bank.querySelector(".empty-bank");
+
+    if (tiles.length === 0 && !existing) {
+        const empty = document.createElement("div");
+        empty.className = "empty-bank";
+        empty.textContent = "All sentences have been placed.";
+        bank.appendChild(empty);
+    }
+
+    if (tiles.length > 0 && existing) {
+        existing.remove();
+    }
+}
+
+createPageButtons();
+createPages();
+Object.keys(DATA).forEach(setupPage);
+switchPage("page1");
+</script>
+</body>
+</html>
